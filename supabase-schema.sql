@@ -1,6 +1,7 @@
 -- ── Users ──────────────────────────────────────────────────────────────────────
 CREATE TABLE users (
   id                    uuid        DEFAULT gen_random_uuid() PRIMARY KEY,
+  auth_id               uuid        UNIQUE,
   name                  text        NOT NULL,
   age                   integer,
   current_weight        numeric,

@@ -337,11 +337,14 @@ function AllSetScreen({ name, goal, days, onNext }) {
 
 // ─── Main app screens ─────────────────────────────────────────────────────────
 
-function HomeScreen({ name, goal, days, onNext }) {
+function HomeScreen({ name, goal, days, onNext, onSettings }) {
   return (
     <div className="screen has-nav">
       <div className="screen-top">
-        <div className="title-stack"><div>Hey</div><div>{name}!</div></div>
+        <div className="home-header">
+          <div className="title-stack"><div>Hey</div><div>{name}!</div></div>
+          <button className="settings-btn" onClick={onSettings}>Settings</button>
+        </div>
         <p className="subtitle">Your journey starts today</p>
       </div>
       <div className="screen-content">
@@ -583,6 +586,72 @@ function ProgressScreen({ name, selectedDays, completedDays, exerciseLog }) {
   );
 }
 
+// ─── Auth screens ────────────────────────────────────────────────────────────
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+    </svg>
+  );
+}
+
+function LoadingScreen() {
+  return (
+    <div className="screen">
+      <div className="screen-top">
+        <div className="title-stack"><div>Your</div><div>Gym</div><div>Bestie</div></div>
+        <p className="subtitle">Your journey starts here</p>
+      </div>
+    </div>
+  );
+}
+
+function LoginScreen({ onLogin }) {
+  return (
+    <div className="screen">
+      <div className="screen-top">
+        <div className="title-stack"><div>Your</div><div>Gym</div><div>Bestie</div></div>
+        <p className="subtitle">Your journey starts here</p>
+      </div>
+      <div className="screen-content" />
+      <div className="screen-foot" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+        <button className="btn-google" onClick={onLogin}>
+          <GoogleIcon />
+          Continue with Google
+        </button>
+        <p className="login-note">We keep your data safe and private</p>
+      </div>
+    </div>
+  );
+}
+
+function SettingsScreen({ form, goal, days, onSignOut, onBack }) {
+  return (
+    <div className="screen">
+      <div className="screen-top">
+        <button className="back-btn" onClick={onBack}>&#8592; Back</button>
+        <div className="title-stack title-sm"><div>Settings</div></div>
+        <p className="subtitle">Your profile</p>
+      </div>
+      <div className="screen-content">
+        <div className="info-ribbon">Name — {form.name}</div>
+        <div className="info-ribbon">Age — {form.age}</div>
+        <div className="info-ribbon">Current — {form.currentWeight} KG</div>
+        <div className="info-ribbon">Goal — {form.goalWeight} KG</div>
+        <div className="info-ribbon">{GOAL_LABEL[goal] || goal}</div>
+        <div className="info-ribbon">{days} Days a Week</div>
+      </div>
+      <div className="screen-foot center-foot">
+        <button className="btn-cta" onClick={onSignOut}>Sign Out</button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 export default function App() {
@@ -596,6 +665,74 @@ export default function App() {
   const [exerciseLog,      setExerciseLog]      = useState([]);
   const [userId,           setUserId]           = useState(null);
   const [workoutLogIds,    setWorkoutLogIds]    = useState({});
+  const [appState,         setAppState]         = useState('loading');
+  const [authUser,         setAuthUser]         = useState(null);
+
+  // ── Auth ──────────────────────────────────────────────────────────────────────
+
+  const handleSession = async (session) => {
+    setAuthUser(session.user);
+    const { data } = await supabase
+      .from('users')
+      .select('*')
+      .eq('auth_id', session.user.id)
+      .single();
+    if (data) {
+      setUserId(data.id);
+      setForm({
+        name:          data.name,
+        age:           String(data.age),
+        currentWeight: String(data.current_weight),
+        goalWeight:    String(data.goal_weight),
+      });
+      setGoal(data.fitness_goal);
+      setDays(data.workout_days_per_week);
+      setSelectedDays(data.selected_days || []);
+      setNav({ screen: 5, dir: 'forward' });
+    } else {
+      setNav({ screen: 0, dir: 'forward' });
+    }
+    setAppState('main');
+  };
+
+  const handleGoogleLogin = () => {
+    supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setForm({ name: '', age: '', currentWeight: '', goalWeight: '' });
+    setGoal('');
+    setDays(4);
+    setSelectedDays([]);
+    setCheckedExercises({});
+    setCompletedDays({});
+    setExerciseLog([]);
+    setUserId(null);
+    setAuthUser(null);
+    setWorkoutLogIds({});
+    setAppState('login');
+  };
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session) {
+          handleSession(session);
+        } else if (event === 'INITIAL_SESSION' && !session) {
+          setAppState('login');
+        } else if (event === 'SIGNED_OUT') {
+          setAppState('login');
+        }
+      }
+    );
+    return () => subscription.unsubscribe();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ─────────────────────────────────────────────────────────────────────────────
 
   const goTo = (s) => setNav(n => ({ screen: s, dir: s >= n.screen ? 'forward' : 'backward' }));
   const next = () => setNav(n => ({ screen: n.screen + 1, dir: 'forward' }));
@@ -622,6 +759,7 @@ export default function App() {
 
   const saveProfileAndStart = async () => {
     const { data } = await supabase.from('users').insert({
+      auth_id:               authUser?.id,
       name:                  form.name,
       age:                   parseInt(form.age, 10),
       current_weight:        parseFloat(form.currentWeight),
@@ -690,7 +828,7 @@ export default function App() {
       case 2: return <GoalScreen    selected={goal} onSelect={setGoal} onNext={next} />;
       case 3: return <DaysScreen    days={days} setDays={setDays} onNext={next} />;
       case 4: return <AllSetScreen  name={form.name} goal={goal} days={days} onNext={saveProfileAndStart} />;
-      case 5: return <HomeScreen    name={form.name} goal={goal} days={days} onNext={next} />;
+      case 5: return <HomeScreen    name={form.name} goal={goal} days={days} onNext={next} onSettings={() => goTo(9)} />;
       case 6: return <PickDaysScreen days={days} selectedDays={selectedDays} setSelectedDays={setSelectedDays} onNext={saveSelectedDaysAndNext} />;
       case 7: return (
         <WorkoutPlanScreen
@@ -705,9 +843,22 @@ export default function App() {
           completedDays={completedDays} exerciseLog={exerciseLog}
         />
       );
+      case 9: return (
+        <SettingsScreen
+          form={form} goal={goal} days={days}
+          onSignOut={signOut} onBack={() => goTo(5)}
+        />
+      );
       default: return null;
     }
   };
+
+  if (appState === 'loading') return (
+    <div className="app-shell"><LoadingScreen /></div>
+  );
+  if (appState === 'login') return (
+    <div className="app-shell"><LoginScreen onLogin={handleGoogleLogin} /></div>
+  );
 
   return (
     <div className="app-shell">

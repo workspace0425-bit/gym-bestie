@@ -689,3 +689,73 @@ body {
   background: #FF69B4;
   border-radius: 50%;
 }
+
+/* ── Google sign-in button ─────────────────────────────────────────── */
+.btn-google {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #111111;
+  color: #ffffff;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  padding: 18px 38px;
+  border-radius: 60px;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.14s;
+}
+.btn-google:hover  { opacity: 0.86; transform: scale(1.02); }
+.btn-google:active { transform: scale(0.97); }
+
+/* ── Privacy note below login button ───────────────────────────────── */
+.login-note {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.38);
+  text-align: center;
+  margin-top: 2px;
+}
+
+/* ── Home screen header row (title + settings link) ────────────────── */
+.home-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.settings-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.4);
+  padding: 10px 0 0;
+  transition: color 0.18s;
+}
+.settings-btn:hover { color: rgba(0, 0, 0, 0.72); }
+
+/* ── Back button (Settings screen) ────────────────────────────────── */
+.back-btn {
+  display: inline-block;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.42);
+  padding: 0 0 18px;
+  transition: color 0.18s;
+}
+.back-btn:hover { color: rgba(0, 0, 0, 0.72); }
